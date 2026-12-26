@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintFlow • Desk</title><link rel="stylesheet" href="/style.css">
+<main><header><span><b>P</b>PrintFlow</span><small>Campus desk / Virtual PDF printer</small></header>
+<div class="layout"><aside><section><h2>Scan to upload</h2><img src="/qr" alt="Customer upload QR"><p>Connect your phone to the same network.</p><a id="link" target="_blank">Open customer page</a></section>
+<small>Sample documents only. Orders clear after 30 minutes.</small></aside>
+<div><section><div class="bar"><h1>Print queue</h1><select id="policy" aria-label="Scheduling policy"><option value="fcfs">First come, first served</option><option value="sjf">Shortest job first</option></select></div>
+<p id="summary"></p><button id="run" class="primary" disabled>Print next to PDF</button><p id="err" role="alert"></p><div id="items"></div></section>
+<section><h2>Scheduling experiment</h2><p>Simulated mean wait for all currently queued jobs, assuming they start waiting together and each page takes 3 seconds.</p><strong id="stats"></strong></section></div></div></main>
+<script>
+const $=s=>document.getElementById(s)
+let last='',next=''
+function mean(list){
+ let t=0,total=0
+ for(const j of list){total+=t;t+=3*j.pages*j.copies}
+ return (total/list.length).toFixed(1)
+}
+async function refresh(){
+ try{
+ const r=await fetch('/orders')
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ const key=JSON.stringify(data)+$('policy').value
+ if(last===key)return
+ last=key
+ $('link').href=data.link
+ const pending=data.items.filter(j=>j.status==='Pending')
+ const fcfs=data.items.filter(j=>j.status==='Queued').sort((a,b)=>a.approved-b.approved)
+ const sjf=[...fcfs].sort((a,b)=>a.pages*a.copies-b.pages*b.copies)
+ const q=$('policy').value==='fcfs'?fcfs:sjf
+ next=q[0]?.token
+ $('run').disabled=!next
+ $('run').textContent=next?'Print '+q[0].ticket+' to PDF':'Print next to PDF'
+ $('stats').textContent=q.length?'FCFS '+mean(fcfs)+' s   /   SJF '+mean(sjf)+' s':'Approve two or more jobs of different sizes to compare.'
+ $('summary').textContent=pending.length+' pending · '+q.length+' queued · '+(data.items.length-pending.length-q.length)+' ready'
+ $('items').innerHTML=[...pending,...q,...data.items.filter(j=>j.status==='Ready')].map(j=>
+ '<article><div><b>'+j.ticket+'</b> · <strong>'+j.status+'</strong><br><small>'+j.pages+' pages × '+j.copies+' · '+j.mode+' · ₹'+j.total+'</small></div>'+
+ (j.status==='Pending'?'<button data-action="approve" data-id="'+j.token+'">Approve</button>':j.status==='Ready'?'<a href="/output/'+j.token+'">Save PDF</a>':'')+
+ '<button data-action="delete" data-id="'+j.token+'">Remove</button></article>').join('')
+ }catch{$('err').textContent='Desk disconnected. Check the server.'}
+}
+async function act(id,action){
+ $('err').textContent=''
+ try{const r=await fetch('/action/'+id+'/'+action,{method:'POST',headers:{'x-desk':'1'}})
+ if(!r.ok)throw Error((await r.json()).detail)
+ }catch(e){$('err').textContent=e.message}
+ await refresh()
+}
+$('items').onclick=e=>{const d=e.target.dataset;if(d.action&&(d.action!=='delete'||confirm('Remove this order and its file?')))act(d.id,d.action)}
+$('run').onclick=()=>{if(next)act(next,'run')}
+$('policy').onchange=refresh
+refresh();setInterval(refresh,1500)
+</script></html>

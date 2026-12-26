@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintFlow • Submit</title><link rel="stylesheet" href="/style.css">
+<main class="phone"><header><span><b>P</b>PrintFlow</span><small>Campus desk</small></header>
+<section><form id="order"><h1>Send a document</h1><p>Virtual printing · Use a sample PDF only.</p>
+<label for="file">Your PDF</label><input id="file" type="file" accept="application/pdf" required>
+<small>Up to 5 MB and 20 pages</small>
+<label for="mode">Print mode</label><select id="mode"><option value="mono">Black & white · ₹2 per page</option><option value="colour">Colour · ₹10 per page</option></select>
+<label for="copies">Copies</label><input id="copies" type="number" min="1" max="5" value="1" required>
+<button class="primary">Send to desk</button></form>
+<div id="result" hidden><small>Show this ticket at the desk</small><h1 id="ticket"></h1><p id="details"></p><strong id="state"></strong><button onclick="location.reload()">Send another PDF</button></div><p id="err" role="alert"></p></section>
+<small>Demo prices only. No payment is taken. Orders expire after 30 minutes or when the server stops.</small></main>
+<script>
+const $=s=>document.getElementById(s)
+$('order').onsubmit=async e=>{
+ e.preventDefault()
+ const btn=e.target.querySelector('button')
+ btn.disabled=true
+ try{
+ const params=new URLSearchParams({shop:new URLSearchParams(location.search).get('shop'),copies:$('copies').value,mode:$('mode').value})
+ const res=await fetch('/submit?'+params,{method:'POST',body:$('file').files[0]})
+ const j=await res.json()
+ if(!res.ok)throw Error(typeof j.detail==='string'?j.detail:'Invalid order')
+ $('err').textContent=''
+ $('order').hidden=true
+ $('result').hidden=false
+ $('ticket').textContent=j.ticket
+ $('details').textContent=j.pages+' pages × '+j.copies+' copies · ₹'+j.total
+ $('state').textContent=j.status
+ const timer=setInterval(async()=>{
+ try{const r=await fetch('/status/'+j.token)
+ if(!r.ok){clearInterval(timer);$('state').textContent='Removed or expired';return}
+ $('state').textContent=(await r.json()).status
+ }catch{$('state').textContent='Reconnecting…'}
+ },1500)
+ }catch(error){$('err').textContent=error.message}finally{btn.disabled=false}
+}
+</script></html>

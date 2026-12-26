@@ -1,0 +1,5 @@
+Read AGENTS.md and docs/PROGRESS.md. Execute only this stage.
+
+Audit the workspace and prepare a reproducible Windows environment. Confirm the root and Git boundary. Check Git, uv, Python 3.12, Node LTS and npm including npm.cmd, and ports 8765 and 5173. Report exact versions and paths without secrets. Use uv to provision Python 3.12 if available and create or reuse a compatible .venv without touching Anaconda. If Git is available and no parent repository exists, initialize a local repository. Verify .gitignore, including runtime data and future lockfile tracking. Compare reference/requirements.txt with available releases. Install reference dependencies in an isolated environment and run reference/test_api.py from reference/ on a free port 18765. If pins cannot resolve, record the issue and test a compatible set outside reference/. Record setup, commands and blockers in docs/SETUP.md. Confirm reference/ is unchanged. No application code yet.
+
+Follow the verification and reporting instructions in AGENTS.md.

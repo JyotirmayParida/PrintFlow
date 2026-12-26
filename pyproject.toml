@@ -1,0 +1,34 @@
+[project]
+name = "printflow"
+version = "0.1.0"
+requires-python = ">=3.12.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "pydantic-settings>=2.8,<3",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.14,<2",
+    "argon2-cffi>=25.1.0",
+    "qrcode[pil]>=8.3.1",
+    "pymupdf>=1.26.6,<2",
+    "pywin32>=312 ; sys_platform == 'win32'",
+    "wsproto>=1.2,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "httpx>=0.28,<1",
+    "ruff>=0.11,<1",
+    "zxing-cpp>=3.2.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+
+[tool.ruff]
+src = ["backend"]
+line-length = 96
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
