@@ -1,0 +1,8 @@
+{
+  "model": {"aging_ms": 60000},
+  "jobs": [
+    {"id": 1, "arrival": 0, "pages": 15, "copies": 4, "priority": "URGENT"},
+    {"id": 2, "arrival": 0, "pages": 1, "priority": "LOW"},
+    {"id": 3, "arrival": 170000, "pages": 1, "priority": "URGENT"}
+  ]
+}
